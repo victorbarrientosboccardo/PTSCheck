@@ -1,0 +1,13 @@
+{
+  "name": "ptscheck",
+  "version": "1.0.0-beta",
+  "private": true,
+  "description": "PTSCheck: audita y corrige Procedimientos de Trabajo Seguro (PTS) de mantenimiento minero con la Pauta Única INVICTUM.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}

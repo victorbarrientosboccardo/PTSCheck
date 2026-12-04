@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PTSCheck — Auditoría de PTS v7.3</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    /* ── Variables ── */
+    :root {
+      --azul:   #0E1F3C;
+      --rojo:   #A81E28;
+      --dorado: #C4A04A;
+      --gris:   #F5F5F5;
+      --texto:  #1A1A1A;
+      --borde:  #D0D0D0;
+      --verde:  #2E7D32;
+      --naranja:#E65100;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--gris);
+      color: var(--texto);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--azul);
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header img { height: 48px; }
+    .header-title h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: .5px;
+    }
+    .header-title p {
+      font-size: 12px;
+      color: var(--dorado);
+      margin-top: 2px;
+    }
+
+    /* ── Badge de metodología ── */
+    .metodologia-badge {
+      margin: 16px 24px 0;
+      background: #fff;
+      border-left: 4px solid var(--dorado);
+      border-radius: 4px;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-size: 13px;
+      color: #555;
+    }
+    .metodologia-badge strong { color: var(--azul); }
+    .badge-pill {
+      background: var(--azul);
+      color: #fff;
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-pill.rojo { background: var(--rojo); }
+    .badge-pill.dorado { background: var(--dorado); color: var(--azul); }
+
+    /* ── Contenedor principal ── */
+    main { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+
+    /* ── Sección de entrada ── */
+    .card {
+      background: #fff;
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      color: var(--azul);
+      font-size: 16px;
+      border-bottom: 2px solid var(--dorado);
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+    label { font-size: 13px; font-weight: 600; color: #444; display: block; margin-bottom: 4px; }
+    input[type="text"], textarea, select {
+      width: 100%;
+      border: 1px solid var(--borde);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: Arial, sans-serif;
+      margin-bottom: 12px;
+    }
+    textarea {
+      min-height: 240px;
+      resize: vertical;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--azul);
+      box-shadow: 0 0 0 2px rgba(14,31,60,.12);
+    }
+
+    /* ── Botones ── */
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 4px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: opacity .15s;
+    }
+    button:hover { opacity: .88; }
+    .btn-primary   { background: var(--azul);   color: #fff; }
+    .btn-secondary { background: var(--rojo);   color: #fff; }
+    .btn-outline   { background: #fff; color: var(--azul); border: 2px solid var(--azul); }
+    .btn-pdf       { background: var(--dorado); color: var(--azul); }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Resultado ── */
+    #resultado { display: none; }
+
+    .puntaje-banner {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      background: var(--azul);
+      color: #fff;
+      border-radius: 6px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .puntaje-numero {
+      font-size: 54px;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .puntaje-de { font-size: 20px; opacity: .6; }
+    .categoria-badge {
+      background: var(--dorado);
+      color: var(--azul);
+      font-size: 32px;
+      font-weight: 900;
+      border-radius: 6px;
+      padding: 6px 18px;
+    }
+    .puntaje-info { flex: 1; }
+    .puntaje-info h3 { font-size: 18px; }
+    .puntaje-info p  { font-size: 13px; opacity: .8; margin-top: 4px; }
+
+    /* FG banner */
+    .fg-banner {
+      background: #fff0f0;
+      border-left: 5px solid var(--rojo);
+      border-radius: 4px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .fg-banner strong { color: var(--rojo); font-size: 14px; }
+    .fg-item { margin-top: 8px; }
+    .fg-item .fg-id {
+      display: inline-block;
+      background: var(--rojo);
+      color: #fff;
+      border-radius: 3px;
+      padding: 1px 7px;
+      font-weight: 700;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+
+    /* Tabla de criterios */
+    .criterios-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+    .criterios-table th {
+      background: var(--azul);
+      color: #fff;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .criterios-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #eee;
+      vertical-align: top;
+    }
+    .criterios-table tr:nth-child(even) td { background: #f9f9f9; }
+    .pts-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pts-track {
+      flex: 1;
+      height: 8px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .pts-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--verde);
+      transition: width .4s;
+    }
+    .pts-fill.medio { background: var(--naranja); }
+    .pts-fill.bajo  { background: var(--rojo); }
+    .pts-num { font-weight: 700; min-width: 36px; text-align: right; color: var(--azul); }
+
+    /* Hallazgos */
+    .hallazgos-lista { list-style: none; }
+    .hallazgo {
+      border-left: 4px solid #bbb;
+      background: #fff;
+      border-radius: 3px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .hallazgo.fg      { border-color: var(--rojo); background: #fff5f5; }
+    .hallazgo.critica { border-color: #e65100; }
+    .hallazgo.requerida { border-color: var(--dorado); }
+    .hallazgo.oportunidad { border-color: var(--verde); }
+
+    .hallazgo-tipo {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 3px;
+    }
+    .hallazgo.fg .hallazgo-tipo { color: var(--rojo); }
+    .hallazgo.critica .hallazgo-tipo { color: #e65100; }
+    .hallazgo.requerida .hallazgo-tipo { color: #795800; }
+    .hallazgo.oportunidad .hallazgo-tipo { color: var(--verde); }
+
+    .hallazgo-detalle {
+      font-size: 11px;
+      color: #666;
+      margin-top: 4px;
+      font-style: italic;
+    }
+
+    /* Leyenda categorías */
+    .leyenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .leyenda-item {
+      border-radius: 4px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .cat-a { background: #e8f5e9; color: #2E7D32; border-color: #2E7D32; }
+    .cat-b { background: #e3f2fd; color: #1565C0; border-color: #1565C0; }
+    .cat-c { background: #fff8e1; color: #795800; border-color: #F9A825; }
+    .cat-d { background: #ffebee; color: #b71c1c; border-color: #b71c1c; }
+
+    /* Aviso legal */
+    .aviso {
+      font-size: 11px;
+      color: #888;
+      border-top: 1px solid #eee;
+      padding-top: 10px;
+      margin-top: 16px;
+    }
+
+    /* Spinner */
+    #spinner {
+      display: none;
+      text-align: center;
+      padding: 30px;
+      color: var(--azul);
+      font-weight: 600;
+    }
+    .spinner-ring {
+      width: 36px;
+      height: 36px;
+      border: 4px solid #ddd;
+      border-top-color: var(--azul);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .puntaje-banner { flex-wrap: wrap; }
+      .puntaje-numero { font-size: 40px; }
+      .btn-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ HEADER ══════════ -->
+<header>
+  <div class="header-title">
+    <h1>PTSCheck</h1>
+    <p>Auditoría de Procedimientos de Trabajo Seguro · Pauta Única INVICTUM v7.3</p>
+  </div>
+</header>
+
+<!-- Badge metodología -->
+<div class="metodologia-badge">
+  <span><strong>Metodología:</strong></span>
+  <span class="badge-pill">10 criterios</span>
+  <span class="badge-pill dorado">100 puntos</span>
+  <span class="badge-pill rojo">8 fallas graves</span>
+  <span style="margin-left:auto; color:#999; font-size:12px;">
+    Fuente: D.S. 44/2025 · D.S. 132 · Ley 16.744 · ICMM Critical Controls · ISO 45001
+  </span>
+</div>
+
+<!-- ══════════ FORMULARIO ══════════ -->
+<main>
+  <div class="card">
+    <h2>📋 Datos del PTS</h2>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div>
+        <label for="inCodigoDoc">Código / ID del documento</label>
+        <input type="text" id="inCodigoDoc" placeholder="Ej.: MTO-005" />
+      </div>
+      <div>
+        <label for="inFaena">Faena / Empresa</label>
+        <input type="text" id="inFaena" placeholder="Ej.: Mina El Salvador" />
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div>
+        <label for="inTarea">Tarea o título del PTS</label>
+        <input type="text" id="inTarea" placeholder="Ej.: Cambio de neumático CAT 793" />
+      </div>
+      <div>
+        <label for="inAuditor">Auditor</label>
+        <input type="text" id="inAuditor" placeholder="Ej.: Juan Pérez" />
+      </div>
+    </div>
+
+    <label for="inTexto">Texto completo del PTS <span style="font-weight:400; color:#888;">(pegar el contenido aquí)</span></label>
+    <textarea id="inTexto" placeholder="Pegue aquí el contenido del PTS que desea auditar…"></textarea>
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="auditarPTS()">▶ Auditar PTS</button>
+      <button class="btn-outline" onclick="limpiarFormulario()">Limpiar</button>
+    </div>
+  </div>
+
+  <!-- Spinner -->
+  <div id="spinner">
+    <div class="spinner-ring"></div>
+    <div>Analizando el documento…</div>
+  </div>
+
+  <!-- ══════════ RESULTADO ══════════ -->
+  <div id="resultado">
+
+    <!-- Banner puntaje -->
+    <div class="puntaje-banner" id="bannerPuntaje">
+      <div>
+        <div class="puntaje-numero" id="numPuntaje">—</div>
+        <div class="puntaje-de">/ 100</div>
+      </div>
+      <div class="categoria-badge" id="catBadge">—</div>
+      <div class="puntaje-info">
+        <h3 id="catNombre">—</h3>
+        <p id="catDescripcion">—</p>
+      </div>
+    </div>
+
+    <!-- Fallas graves -->
+    <div class="fg-banner" id="fgBanner" style="display:none;">
+      <strong>⛔ FALLA(S) GRAVE(S) DETECTADA(S) — Puntaje máximo 49 · Categoría D automática</strong>
+      <div id="fgLista"></div>
+    </div>
+
+    <!-- Criterios -->
+    <div class="card">
+      <h2>Puntaje por Criterio</h2>
+      <table class="criterios-table">
+        <thead>
+          <tr>
+            <th>Criterio</th>
+            <th>Nombre</th>
+            <th style="width:160px;">Puntaje</th>
+            <th style="width:70px;">Puntos</th>
+          </tr>
+        </thead>
+        <tbody id="criteriosBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Hallazgos -->
+    <div class="card">
+      <h2>Hallazgos</h2>
+      <ul class="hallazgos-lista" id="hallazgosLista"></ul>
+    </div>
+
+    <!-- Leyenda -->
+    <div class="card" style="padding: 14px 20px;">
+      <h2 style="margin-bottom:10px;">Escala de Calificación</h2>
+      <div class="leyenda">
+        <span class="leyenda-item cat-a">A · 85–100 · Robusto</span>
+        <span class="leyenda-item cat-b">B · 70–84 · Aceptable, con mejoras</span>
+        <span class="leyenda-item cat-c">C · 50–69 · Deficiente; corregir antes de ejecutar</span>
+        <span class="leyenda-item cat-d">D · &lt;50 o FG · Crítico; NO ejecutar sin corregir</span>
+      </div>
+      <p class="aviso">
+        Esta auditoría es una estimación de apoyo generada automáticamente con la Pauta Única INVICTUM v7.3.
+        No reemplaza la revisión de un profesional competente ni constituye certificación legal.
+        La aprobación y responsabilidad siguen siendo de la empresa y sus línea de mando. · INVICTUM SpA · www.ptscheck.com
+      </p>
+    </div>
+
+    <!-- Acciones PDF -->
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn-pdf" onclick="generarPDF()">⬇ Descargar informe PDF</button>
+      <button class="btn-outline" onclick="nuevaAuditoria()">Nueva auditoría</button>
+    </div>
+  </div>
+</main>
+
+<!-- ══════════ MOTOR JS ══════════ -->
+<script>
+'use strict';
+
+// ─────────────────────────────────────────────
+// 1. DEFINICIÓN CRITERIOS v7.3
+// ─────────────────────────────────────────────
+const CRITERIOS = [
+  {
+    id: 'C1', nombre: 'Análisis de riesgo y trazabilidad', pts: 10,
+    elementoObligatorio: 'Trazabilidad con la matriz IPER/MIPER de la faena',
+    grupos: [
+      { id: 'G1.1', nombre: 'Identificación de peligros', pts: 3,
+        conceptos: ['ART','IPER','MIPER','analisis de riesgo','levantamiento de peligros',
+          'peligro por paso','identificacion de peligros','peligros por etapa',
+          'evaluacion de riesgos','Job Hazard Analysis','JHA','JSA',
+          'analisis de trabajo seguro','identificar peligros'] },
+      { id: 'G1.2', nombre: 'Tipos de energía', pts: 3,
+        conceptos: ['energia electrica','energia hidraulica','energia neumatica',
+          'energia mecanica','energia gravitacional','energia quimica','energia termica',
+          'energia cinetica','energia potencial','presion hidraulica','energia almacenada',
+          'fuente de energia','energia peligrosa','MDG 40'] },
+      { id: 'G1.3', nombre: 'Trazabilidad', pts: 4, obligatorio: true,
+        conceptos: ['referencia a matriz','control trazado','MIPER referenciado',
+          'control del documento','numero de item IPER','trazabilidad',
+          'matriz de riesgos','item IPER','codigo IPER','registro MIPER',
+          'trazado a la matriz','control identificado en IPER'] }
+    ]
+  },
+  {
+    id: 'C2', nombre: 'Riesgos fatales y controles críticos', pts: 10,
+    elementoObligatorio: 'Un control crítico verificable (sí/no) por cada riesgo fatal',
+    grupos: [
+      { id: 'G2.1', nombre: 'Identificación de riesgo fatal', pts: 3,
+        conceptos: ['riesgo fatal','peligro mortal','fatalidad potencial','accidente grave',
+          'energia peligrosa sin control','riesgo de muerte','potencial fatal',
+          'energia no controlada','accidente fatal','lesion fatal',
+          'causa de muerte','peligro critico','riesgo critico'] },
+      { id: 'G2.2', nombre: 'Control crítico verificable', pts: 3, obligatorio: true,
+        conceptos: ['se verifico','esta instalado','se comprobo','pregunta verificable',
+          'si / no','si/no','check','verifico','comprobo','instalo','bloqueo','probo',
+          'Si □','No □','control critico verificable','verificar antes de','se aseguro'] },
+      { id: 'G2.3', nombre: 'Jerarquía de controles', pts: 4,
+        conceptos: ['eliminacion','sustitucion','control de ingenieria','barrera dura',
+          'control administrativo','EPP como ultimo recurso','jerarquia de controles',
+          'control jerarquico','medida de ingenieria','barrera fisica',
+          'proteccion colectiva','resguardo','EPP no es el unico control'] }
+    ]
+  },
+  {
+    id: 'C3', nombre: 'Control de energías', pts: 10,
+    elementoObligatorio: 'Prueba de energía cero antes de intervenir',
+    grupos: [
+      { id: 'G3.1', nombre: 'Aislamiento y bloqueo', pts: 3,
+        conceptos: ['bloquear','candado','LOTO','lockout','tagout','desconexion',
+          'aislamiento','llave personal','bloqueo','candado personal',
+          'bloquear y etiquetar','bloqueo de energia','punto de aislamiento',
+          'interruptor bloqueado','valvula bloqueada','candado de seguridad'] },
+      { id: 'G3.2', nombre: 'Prueba de energía cero', pts: 4, obligatorio: true,
+        conceptos: ['prueba de energia cero','verificar ausencia de energia',
+          'comprobar desenergizacion','testar','prueba de potencia',
+          'energia cero','verificacion de energia cero','probar energia cero',
+          'confirmar energia cero','ausencia de energia','energia residual verificada',
+          'intentar arrancar','verificar que no arranca','try start'] },
+      { id: 'G3.3', nombre: 'Gestión del bloqueo', pts: 3,
+        conceptos: ['energia residual','liberacion','cambio de turno','bloqueo grupal',
+          'candado secundario','candado abandonado','multiples candados',
+          'hasp','portacandados grupal','retirar candado','protocolo de retiro',
+          'cambio de guardia con candado','entrante pone candado'] }
+    ]
+  },
+  {
+    id: 'C4', nombre: 'Paso a paso y puntos de detención', pts: 10,
+    elementoObligatorio: 'Puntos de detención explícitos en los pasos críticos',
+    grupos: [
+      { id: 'G4.1', nombre: 'Estructura del paso', pts: 3,
+        conceptos: ['verbo de accion','una accion por paso','secuencia','cronologico',
+          'numerado','paso numerado','etapa numerada','accion especifica',
+          'instruccion clara','pasos ordenados','procedimiento secuencial'] },
+      { id: 'G4.2', nombre: 'Puntos de detención', pts: 4, obligatorio: true,
+        conceptos: ['no iniciar si','detener si','punto de detencion','antes de continuar verificar',
+          'NO PROCEDER','STOP','PARAR si','no continuar si','detener la tarea',
+          'suspender si','pausar si','punto de parada','verificar antes de continuar',
+          'hold point','punto de verificacion'] },
+      { id: 'G4.3', nombre: 'Derecho a interrumpir', pts: 3,
+        conceptos: ['derecho a interrumpir','derecho a detener','peligro inminente',
+          'art. 18','articulo 18','puede negarse','DS 44 art 18',
+          'D.S. 44 art. 18','derecho a negarse','derecho a parar',
+          'interrumpir la tarea','detener la faena'] }
+    ]
+  },
+  {
+    id: 'C5', nombre: 'Requisitos de mantenimiento', pts: 10,
+    elementoObligatorio: 'Devolución a servicio verificada',
+    grupos: [
+      { id: 'G5.1', nombre: 'Permisos de trabajo', pts: 3,
+        conceptos: ['permiso de trabajo','PT','permiso en caliente','permiso de excavacion',
+          'autorizacion escrita','permiso de trabajo caliente','permiso especial',
+          'permiso de trabajo electrico','hot work permit','work permit'] },
+      { id: 'G5.2', nombre: 'Requisitos específicos', pts: 3,
+        conceptos: ['neumatico','par dual','desinflar','espacio confinado','vigia',
+          'medicion de atmosfera','trabajo en altura','equipo movil','arnes',
+          'linea de vida','andamio','plataforma elevadora','gato hidraulico',
+          'soporte mecanico','tope de seguridad','cuna de seguridad'] },
+      { id: 'G5.3', nombre: 'Devolución a servicio', pts: 4, obligatorio: true,
+        conceptos: ['devolucion a servicio','retorno a operacion','prueba funcional',
+          'limpiar area','retirar herramientas','confirmar operatividad',
+          'devolver a operacion','verificar funcionamiento','prueba de arranque',
+          'devolucion al operador','entrega a operaciones','retiro de bloqueos'] }
+    ]
+  },
+  {
+    id: 'C6', nombre: 'Marco legal verificado', pts: 10,
+    elementoObligatorio: 'Ninguna cita legal errónea o norma derogada',
+    grupos: [
+      { id: 'G6.1', nombre: 'Legislación chilena vigente', pts: 4,
+        conceptos: ['Ley 16.744','D.S. 44','DS 44','D.S. 132','DS 132',
+          'D.S. 594','DS 594','SERNAGEOMIN','SUSESO','art. 76',
+          'articulo 76','D.S. 101','Codigo del Trabajo','art. 184',
+          'articulo 184','184 bis','D.S. 76','Ley 20.123'] },
+      { id: 'G6.2', nombre: 'Estándares del cliente', pts: 3,
+        conceptos: ['ECF','estandar de riesgo fatal','reglamento de bloqueo',
+          'especificacion del cliente','norma corporativa','estandar corporativo',
+          'procedimiento del cliente','regla de vida','regla de oro',
+          'estandar de faena','manual del equipo'] },
+      { id: 'G6.3', nombre: 'Coherencia y vigencia', pts: 3,
+        conceptos: ['vigente','cita verificada','articulo correcto','vigente desde',
+          'actualizado','version vigente','decreto vigente','norma vigente'],
+        normativasDerogadas: ['D.S. 40','DS 40','D.S. 54','DS 54'] }
+    ]
+  },
+  {
+    id: 'C7', nombre: 'Legibilidad y personal nuevo', pts: 10,
+    elementoObligatorio: 'Restricción explícita para personal nuevo o de baja experiencia',
+    grupos: [
+      { id: 'G7.1', nombre: 'Legibilidad', pts: 3,
+        conceptos: ['frase corta','lenguaje simple','glosario','siglas definidas',
+          'por que','nota de la tarea','lenguaje claro','palabras simples',
+          'definicion de terminos','abreviatura','se define como','significa'] },
+      { id: 'G7.2', nombre: 'Personal nuevo o baja experiencia', pts: 4, obligatorio: true,
+        conceptos: ['personal nuevo','baja experiencia','acompanamiento','primer vez',
+          'mentoring','periodo de aprendizaje','trabajador nuevo','recien ingresado',
+          'sin experiencia','primera ejecucion','nuevo en la tarea',
+          'operador sin experiencia','trabajador no calificado'] },
+      { id: 'G7.3', nombre: 'Errores típicos', pts: 3,
+        conceptos: ['errores tipicos','error frecuente','equivocacion comun',
+          'precaucion del novato','error habitual','advertencia','cuidado con','no confundir'] }
+    ]
+  },
+  {
+    id: 'C8', nombre: 'Roles, competencias, difusión y evaluación', pts: 10,
+    elementoObligatorio: 'Registro del supervisor antes de autorizar la tarea',
+    grupos: [
+      { id: 'G8.1', nombre: 'Roles y competencias', pts: 3,
+        conceptos: ['rol autorizado','competencia','certificacion','aptitud','habilitado',
+          'calificado','contratista','cargo autorizado','perfil de cargo',
+          'requisito de competencia','experiencia requerida','especialista'] },
+      { id: 'G8.2', nombre: 'Difusión', pts: 3,
+        conceptos: ['acta de difusion','firma','declaracion','comprendio','pudo preguntar',
+          'difusion antes de','capacitacion','entrenamiento','charla',
+          'reunion de seguridad','difundir el procedimiento','declaracion firmada'] },
+      { id: 'G8.3', nombre: 'Evaluación y autorización del supervisor', pts: 4, obligatorio: true,
+        conceptos: ['evaluacion','nota minima','8/10','supervisor verifica',
+          'supervisor registra','pre-tarea','autorizacion escrita',
+          'verificacion previa','firma del supervisor','autoriza el supervisor',
+          'verificar antes de iniciar','D.S. 44 art. 72','art. 72'] }
+    ]
+  },
+  {
+    id: 'C9', nombre: 'Emergencias y accidente grave', pts: 10,
+    elementoObligatorio: 'Bloque explícito de protocolo para accidente grave o fatal',
+    grupos: [
+      { id: 'G9.1', nombre: 'Respuesta de emergencia', pts: 3,
+        conceptos: ['emergencia','rescate','primeros auxilios','evacuacion',
+          'punto de encuentro','numero de emergencia','telefono de emergencia',
+          'kit de primeros auxilios','AED','RCP','area de evacuacion'] },
+      { id: 'G9.2', nombre: 'Accidente grave o fatal', pts: 4, obligatorio: true,
+        conceptos: ['accidente grave','accidente fatal','sitio intacto','no alterar',
+          'testigos','no mover al accidentado','preservar evidencia',
+          'no alterar la escena','anotar testigos','no borrar registros'] },
+      { id: 'G9.3', nombre: 'Notificaciones y registros', pts: 3,
+        conceptos: ['SERNAGEOMIN','SUSESO','600 42 000 22','DIAT','24 horas',
+          'informe tecnico','entrega de registros','suspension de faena',
+          'notificar','D.S. 132 art. 77','D.S. 101 art. 71',
+          'Inspeccion del Trabajo','SEREMI'] }
+    ]
+  },
+  {
+    id: 'C10', nombre: 'Control documental y mejora', pts: 10,
+    elementoObligatorio: 'Dueño del documento y fecha de próxima revisión',
+    grupos: [
+      { id: 'G10.1', nombre: 'Identificación documental', pts: 4, obligatorio: true,
+        conceptos: ['codigo','version','dueno','fecha de emision','proxima revision',
+          'revisado por','aprobado por','elaborado por','numero de documento',
+          'rev.','rev. 0','fecha de revision','owner','document owner'] },
+      { id: 'G10.2', nombre: 'Lista de verificación', pts: 3,
+        conceptos: ['checklist','lista de verificacion','check list','item de verificacion',
+          'lista de control','lista de chequeo','verificacion de campo',
+          'formulario de verificacion'] },
+      { id: 'G10.3', nombre: 'Control de cambios', pts: 3,
+        conceptos: ['control de cambios','historial de revisiones','motivo de revision',
+          'gestion del cambio','desviacion autorizada','revision periodica',
+          'actualizacion','nueva version','gatillo de revision',
+          'modificacion','cambio de version'] }
+    ]
+  }
+];
+
+// ─────────────────────────────────────────────
+// 2. LAS 8 FALLAS GRAVES
+// ─────────────────────────────────────────────
+const FALLAS_GRAVES = [
+  {
+    id: 'FG-1', criterio: 'C3',
+    descripcion: 'Intervención con energía peligrosa sin aislamiento completo o sin prueba de energía cero.',
+    detalle: 'Control crítico exigido por D.S. 132 arts. 52–53; D.S. 44 art. 10; OSHA 1910.147.',
+    detectar(t) {
+      return tieneConceptos(t, CRITERIOS[2].grupos[0].conceptos) &&
+             !tieneConceptos(t, CRITERIOS[2].grupos[1].conceptos);
+    }
+  },
+  {
+    id: 'FG-2', criterio: 'C2',
+    descripcion: 'El EPP es el único control frente a un riesgo fatal (sin controles de ingeniería ni barreras duras).',
+    detalle: 'D.S. 44 art. 9 (jerarquía de prelación); ICMM Critical Controls.',
+    detectar(t) {
+      const soloEpp = /EPP\s+(es\s+el\s+[uú]nico|como\s+[uú]nico|es\s+suficiente)/i.test(t);
+      return tieneConceptos(t, CRITERIOS[1].grupos[0].conceptos) && soloEpp &&
+             !tieneConceptos(t, CRITERIOS[1].grupos[2].conceptos);
+    }
+  },
+  {
+    id: 'FG-3', criterio: 'C2',
+    descripcion: 'Trabajo bajo carga suspendida o izaje sin identificar soporte mecánico certificado.',
+    detalle: 'D.S. 132 art. 46.',
+    detectar(t) {
+      const hayCarga = /carga suspendida|izaje|gr[uú]a|tecle|puente gr[uú]a|levante|izar|elevar carga|maniobra de izaje/i.test(t);
+      const haySoporte = /soporte mec[aá]nico|soporte certificado|tope de seguridad|caballete|cu[nñ]a|bloque mec[aá]nico/i.test(t);
+      return hayCarga && !haySoporte;
+    }
+  },
+  {
+    id: 'FG-4', criterio: 'C3',
+    descripcion: 'Desmontaje de rueda sin indicar desinflado completo del par dual.',
+    detalle: 'Estándar INVICTUM — neumáticos equipo minero pesado.',
+    detectar(t) {
+      const hayRueda = /rueda|neum[aá]tico|llanta|desmontaje de rueda|cambio de rueda|cambio de neum[aá]tico/i.test(t);
+      const hayDesinflado = /desinflar|desinflado|presi[oó]n cero|liberar presi[oó]n|vaciar aire|par dual/i.test(t);
+      return hayRueda && !hayDesinflado;
+    }
+  },
+  {
+    id: 'FG-5', criterio: 'C2',
+    descripcion: 'Ingreso a espacio confinado sin medición previa de atmósfera ni vigía designado.',
+    detalle: 'D.S. 132 art. 55; D.S. 594.',
+    detectar(t) {
+      const hayEC = /espacio confinado|recinto confinado|confined space/i.test(t);
+      const hayMedicion = /medici[oó]n de atm[oó]sfera|detector de gas|medidor de ox[iíi]geno|atm[oó]sfera verificada|vig[iíi]a/i.test(t);
+      return hayEC && !hayMedicion;
+    }
+  },
+  {
+    id: 'FG-6', criterio: 'C2',
+    descripcion: 'Tarea con riesgo fatal sin identificar ningún control crítico verificable (pregunta sí/no).',
+    detalle: 'D.S. 44 art. 9; ICMM Critical Control Management.',
+    detectar(t) {
+      return tieneConceptos(t, CRITERIOS[1].grupos[0].conceptos) &&
+             !tieneConceptos(t, CRITERIOS[1].grupos[1].conceptos);
+    }
+  },
+  {
+    id: 'FG-7', criterio: 'C3',
+    descripcion: 'Tarjeta de advertencia sin candado como única protección del ejecutante, cuando el punto admite candado.',
+    detalle: 'D.S. 132 art. 52; CSA Z460:20; OSHA 1910.147. La tarjeta "Fuera de Servicio" no reemplaza el candado.',
+    detectar(t) {
+      const hayTagout = /tagout|tarjeta|fuera de servicio|etiqueta de seguridad/i.test(t);
+      const hayCandado = /candado|lockout|bloqueo con candado|LOTO/i.test(t);
+      return hayTagout && !hayCandado;
+    }
+  },
+  {
+    id: 'FG-8', criterio: 'C3',
+    descripcion: 'Permiso de trabajo con equipo energizado utilizado para autorizar cambio de componentes.',
+    detalle: 'QGN02; D.S. 44 art. 10. El permiso energizado solo aplica para ajuste o diagnóstico, nunca para cambio de partes.',
+    detectar(t) {
+      const hayPermiso = /permiso de trabajo.{0,30}energizado|energized work permit/i.test(t);
+      const hayCambio  = /cambio de.{0,20}(partes?|componentes?|piezas?)|reemplazar.{0,20}(partes?|componentes?)/i.test(t);
+      return hayPermiso && hayCambio;
+    }
+  }
+];
+
+// ─────────────────────────────────────────────
+// 3. UTILIDADES
+// ─────────────────────────────────────────────
+function normalizar(s) {
+  return s.toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function tieneConceptos(texto, conceptos) {
+  const t = normalizar(texto);
+  return conceptos.some(c => t.includes(normalizar(c)));
+}
+
+function proporcionConceptos(texto, conceptos) {
+  const t = normalizar(texto);
+  const enc = conceptos.filter(c => t.includes(normalizar(c)));
+  return enc.length / conceptos.length;
+}
+
+// ─────────────────────────────────────────────
+// 4. EVALUACIÓN DE CRITERIOS
+// ─────────────────────────────────────────────
+function evaluarCriterio(criterio, texto) {
+  let total = 0;
+  let obligOk = true;
+  const grupos = [];
+
+  for (const g of criterio.grupos) {
+    const prop = proporcionConceptos(texto, g.conceptos);
+
+    // Penalización normativas derogadas (C6/G6.3)
+    if (g.normativasDerogadas) {
+      const t = normalizar(texto);
+      if (g.normativasDerogadas.some(n => t.includes(normalizar(n)))) {
+        obligOk = false;
+      }
+    }
+
+    let pts = 0;
+    if      (prop >= 0.30) pts = g.pts;
+    else if (prop >= 0.15) pts = Math.round(g.pts * 0.6);
+    else if (prop >= 0.05) pts = Math.round(g.pts * 0.3);
+
+    if (g.obligatorio && prop < 0.05) obligOk = false;
+
+    total += pts;
+    grupos.push({
+      id: g.id, nombre: g.nombre,
+      pts, maxPts: g.pts,
+      prop: Math.round(prop * 100),
+      obligatorio: !!g.obligatorio,
+      cumpleOblig: g.obligatorio ? prop >= 0.05 : true
+    });
+  }
+
+  const maxPermitido = obligOk ? criterio.pts : 6;
+  return {
+    id: criterio.id, nombre: criterio.nombre,
+    pts: Math.min(total, maxPermitido),
+    maxPts: criterio.pts, maxPermitido,
+    obligOk, grupos
+  };
+}
+
+// ─────────────────────────────────────────────
+// 5. HALLAZGOS
+// ─────────────────────────────────────────────
+const MENSAJES = {
+  'C1_G1.1': { tipo: 'MEJORA CRÍTICA',    txt: 'No se detecta una ART o análisis de riesgos previo a la ejecución.' },
+  'C1_G1.2': { tipo: 'MEJORA CRÍTICA',    txt: 'No se identifican los tipos de energía peligrosa presentes en la tarea.' },
+  'C1_G1.3': { tipo: 'MEJORA CRÍTICA',    txt: 'No se incluye trazabilidad con la matriz IPER/MIPER de la faena.' },
+  'C2_G2.1': { tipo: 'MEJORA CRÍTICA',    txt: 'No se identifican explícitamente los riesgos fatales de la tarea.' },
+  'C2_G2.2': { tipo: 'MEJORA CRÍTICA',    txt: 'Los controles críticos no están redactados como preguntas verificables (sí/no).' },
+  'C2_G2.3': { tipo: 'MEJORA REQUERIDA',  txt: 'No se aplica la jerarquía de controles (eliminación > ingeniería > EPP).' },
+  'C3_G3.1': { tipo: 'MEJORA CRÍTICA',    txt: 'No se indica el procedimiento de bloqueo y aislamiento de energías (LOTO).' },
+  'C3_G3.2': { tipo: 'MEJORA CRÍTICA',    txt: 'No se indica prueba de energía cero antes de intervenir el equipo.' },
+  'C3_G3.3': { tipo: 'MEJORA REQUERIDA',  txt: 'No se indica uso de candado personal por cada ejecutante.' },
+  'C4_G4.1': { tipo: 'MEJORA REQUERIDA',  txt: 'Los pasos no tienen verbo de acción claro o no están ordenados cronológicamente.' },
+  'C4_G4.2': { tipo: 'MEJORA CRÍTICA',    txt: 'No se definen puntos de detención ("no iniciar si…") en los pasos críticos.' },
+  'C4_G4.3': { tipo: 'MEJORA REQUERIDA',  txt: 'No se menciona el derecho a interrumpir ante peligro inminente (D.S. 44 art. 18).' },
+  'C5_G5.1': { tipo: 'OPORTUNIDAD',       txt: 'No se mencionan prerrequisitos o permisos de trabajo necesarios.' },
+  'C5_G5.2': { tipo: 'MEJORA REQUERIDA',  txt: 'No se incluyen requisitos específicos de mantenimiento que aplican a la tarea.' },
+  'C5_G5.3': { tipo: 'MEJORA REQUERIDA',  txt: 'No se describe el procedimiento de devolución a servicio del equipo intervenido.' },
+  'C6_G6.1': { tipo: 'MEJORA REQUERIDA',  txt: 'No hace referencia a normativa legal aplicable (D.S. 132, D.S. 44, Ley 16.744).' },
+  'C6_G6.2': { tipo: 'OPORTUNIDAD',       txt: 'No se referencian estándares corporativos del cliente.' },
+  'C6_G6.3': { tipo: 'MEJORA REQUERIDA',  txt: 'No indica fecha de vigencia, control de cambios ni gatillos de revisión periódica.' },
+  'C7_G7.1': { tipo: 'MEJORA REQUERIDA',  txt: 'El documento usa terminología técnica sin glosario de siglas y abreviaturas.' },
+  'C7_G7.2': { tipo: 'MEJORA CRÍTICA',    txt: 'No se especifican restricciones ni acompañamiento para personal nuevo o sin experiencia.' },
+  'C7_G7.3': { tipo: 'OPORTUNIDAD',       txt: 'No se describen errores típicos de quienes ejecutan la tarea por primera vez.' },
+  'C8_G8.1': { tipo: 'MEJORA CRÍTICA',    txt: 'No se especifican las competencias o experiencia requerida del ejecutante.' },
+  'C8_G8.2': { tipo: 'MEJORA REQUERIDA',  txt: 'No se indica proceso de difusión con declaración firmada de comprensión.' },
+  'C8_G8.3': { tipo: 'MEJORA CRÍTICA',    txt: 'No indica que el supervisor verifica y registra antes de autorizar (D.S. 44 art. 72).' },
+  'C9_G9.1': { tipo: 'MEJORA REQUERIDA',  txt: 'No define punto de encuentro o zona segura de evacuación ante emergencia.' },
+  'C9_G9.2': { tipo: 'MEJORA CRÍTICA',    txt: 'No incluye bloque de protocolo para accidente grave o fatal (sitio intacto, testigos).' },
+  'C9_G9.3': { tipo: 'MEJORA REQUERIDA',  txt: 'No incluye notificaciones requeridas ante accidente grave (SERNAGEOMIN, DIAT 24 h).' },
+  'C10_G10.1': { tipo: 'MEJORA REQUERIDA', txt: 'No indica dueño del documento ni fecha de próxima revisión.' },
+  'C10_G10.2': { tipo: 'MEJORA REQUERIDA', txt: 'No incluye lista de verificación (checklist) de los controles del procedimiento.' },
+  'C10_G10.3': { tipo: 'MEJORA REQUERIDA', txt: 'No incluye historial de control de cambios ni gatillos de revisión.' }
+};
+
+// ─────────────────────────────────────────────
+// 6. FUNCIÓN PRINCIPAL
+// ─────────────────────────────────────────────
+let ultimoResultado = null;
+
+function auditarPTS() {
+  const texto = document.getElementById('inTexto').value.trim();
+  if (!texto || texto.length < 50) {
+    alert('Por favor, pegue el contenido del PTS antes de auditar.');
+    return;
+  }
+
+  document.getElementById('spinner').style.display = 'block';
+  document.getElementById('resultado').style.display = 'none';
+
+  setTimeout(() => {
+    // Evaluar criterios
+    const resultados = CRITERIOS.map(c => evaluarCriterio(c, texto));
+    let puntajeTotal = resultados.reduce((s, r) => s + r.pts, 0);
+
+    // Detectar fallas graves
+    const fallas = FALLAS_GRAVES.filter(fg => fg.detectar(texto));
+    const tieneFG = fallas.length > 0;
+    if (tieneFG && puntajeTotal > 49) puntajeTotal = 49;
+
+    // Categoría
+    let cat, catNombre, catDesc;
+    if (tieneFG) { cat = 'D'; }
+    else if (puntajeTotal >= 85) cat = 'A';
+    else if (puntajeTotal >= 70) cat = 'B';
+    else if (puntajeTotal >= 50) cat = 'C';
+    else cat = 'D';
+
+    const CATS = {
+      A: { nombre: 'Categoría A — Robusto', desc: 'El PTS cumple con los estándares de la Pauta Única INVICTUM v7.3. Se recomienda mantener el ciclo de revisión.' },
+      B: { nombre: 'Categoría B — Aceptable, con mejoras', desc: 'El PTS tiene una base sólida. Corregir las brechas identificadas antes de la próxima ejecución.' },
+      C: { nombre: 'Categoría C — Deficiente', desc: 'El PTS requiere mejoras significativas. Corregir antes de la próxima ejecución.' },
+      D: { nombre: 'Categoría D — Crítico', desc: tieneFG ? '⛔ Falla grave detectada. No ejecutar sin corregir.' : 'Puntaje insuficiente. No ejecutar sin corregir.' }
+    };
+    catNombre = CATS[cat].nombre;
+    catDesc   = CATS[cat].desc;
+
+    // Guardar resultado
+    ultimoResultado = { puntajeTotal, cat, catNombre, catDesc, resultados, fallas,
+      codigo: document.getElementById('inCodigoDoc').value,
+      tarea:  document.getElementById('inTarea').value,
+      faena:  document.getElementById('inFaena').value,
+      auditor: document.getElementById('inAuditor').value };
+
+    renderizarResultado(ultimoResultado);
+    document.getElementById('spinner').style.display = 'none';
+    document.getElementById('resultado').style.display = 'block';
+    document.getElementById('resultado').scrollIntoView({ behavior: 'smooth' });
+  }, 300);
+}
+
+// ─────────────────────────────────────────────
+// 7. RENDERIZADO
+// ─────────────────────────────────────────────
+function renderizarResultado(r) {
+  // Banner puntaje
+  document.getElementById('numPuntaje').textContent = r.puntajeTotal;
+  document.getElementById('catBadge').textContent   = r.cat;
+  document.getElementById('catNombre').textContent  = r.catNombre;
+  document.getElementById('catDescripcion').textContent = r.catDesc;
+
+  const banner = document.getElementById('bannerPuntaje');
+  banner.style.background = { A: '#1b4332', B: '#1565C0', C: '#795800', D: '#7f0000' }[r.cat] || '#0E1F3C';
+
+  // Fallas graves
+  const fgBanner = document.getElementById('fgBanner');
+  const fgLista  = document.getElementById('fgLista');
+  if (r.fallas.length > 0) {
+    fgBanner.style.display = 'block';
+    fgLista.innerHTML = r.fallas.map(fg =>
+      `<div class="fg-item">
+        <span class="fg-id">${fg.id}</span>
+        <strong>${fg.descripcion}</strong>
+        <div style="margin-top:4px; color:#666; font-size:12px; padding-left:52px;">${fg.detalle}</div>
+      </div>`
+    ).join('');
+  } else {
+    fgBanner.style.display = 'none';
+  }
+
+  // Tabla criterios
+  const tbody = document.getElementById('criteriosBody');
+  tbody.innerHTML = r.resultados.map(res => {
+    const pct    = Math.round((res.pts / res.maxPts) * 100);
+    const clase  = pct >= 70 ? '' : pct >= 40 ? ' medio' : ' bajo';
+    const obligTxt = !res.obligOk ? ' <span title="Elemento obligatorio ausente — máx 6 pts" style="color:#e65100; font-size:11px;">⚠ elem. oblig. ausente</span>' : '';
+    return `
+      <tr>
+        <td><strong>${res.id}</strong></td>
+        <td>${res.nombre}${obligTxt}</td>
+        <td>
+          <div class="pts-bar">
+            <div class="pts-track"><div class="pts-fill${clase}" style="width:${pct}%"></div></div>
+          </div>
+        </td>
+        <td class="pts-num">${res.pts}/${res.maxPts}</td>
+      </tr>`;
+  }).join('');
+
+  // Hallazgos
+  const lista = document.getElementById('hallazgosLista');
+  const hallazgos = [];
+
+  // Primero fallas graves
+  r.fallas.forEach(fg => {
+    hallazgos.push({ cls: 'fg', tipo: 'FALLA GRAVE', txt: fg.descripcion, det: fg.detalle });
+  });
+
+  // Luego grupos con puntaje bajo
+  r.resultados.forEach(res => {
+    if (!res.obligOk) {
+      hallazgos.push({ cls: 'critica', tipo: 'MEJORA CRÍTICA',
+        txt: `${res.id}: Elemento obligatorio ausente — "${res.id.replace('C','C')}" limitado a 6/10.` });
+    }
+    res.grupos.forEach(g => {
+      if (g.pts < g.maxPts) {
+        const key = `${res.id}_${g.id}`;
+        const m = MENSAJES[key];
+        if (m) {
+          const cls = m.tipo === 'MEJORA CRÍTICA' ? 'critica' :
+                      m.tipo === 'MEJORA REQUERIDA' ? 'requerida' : 'oportunidad';
+          hallazgos.push({ cls, tipo: m.tipo, txt: `[${g.id}] ${m.txt}` });
+        }
+      }
+    });
+  });
+
+  if (hallazgos.length === 0) {
+    lista.innerHTML = '<li class="hallazgo" style="border-color: var(--verde);">✅ No se detectaron brechas significativas con la información disponible.</li>';
+  } else {
+    lista.innerHTML = hallazgos.map(h =>
+      `<li class="hallazgo ${h.cls}">
+        <div class="hallazgo-tipo">${h.tipo}</div>
+        <div>${h.txt}</div>
+        ${h.det ? `<div class="hallazgo-detalle">${h.det}</div>` : ''}
+      </li>`
+    ).join('');
+  }
+}
+
+// ─────────────────────────────────────────────
+// 8. PDF
+// ─────────────────────────────────────────────
+function generarPDF() {
+  if (!ultimoResultado) return;
+  const r = ultimoResultado;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const hoy = new Date().toLocaleDateString('es-CL');
+
+  // Colores
+  const azul   = [14, 31, 60];
+  const rojo   = [168, 30, 40];
+  const dorado = [196, 160, 74];
+  const gris   = [245, 245, 245];
+
+  let y = 0;
+
+  // ── Encabezado ──
+  doc.setFillColor(...azul);
+  doc.rect(0, 0, 210, 28, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(16); doc.setFont('helvetica','bold');
+  doc.text('PTSCheck', 14, 11);
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text('Informe de Auditoría · Pauta Única INVICTUM v7.3', 14, 17);
+  doc.text(`Generado: ${hoy}   · 10 criterios · 100 puntos · 8 fallas graves`, 14, 23);
+  y = 36;
+
+  // ── Metadatos ──
+  doc.setFillColor(...gris);
+  doc.rect(10, y-4, 190, 22, 'F');
+  doc.setTextColor(...azul);
+  doc.setFontSize(9); doc.setFont('helvetica','bold');
+  doc.text(`Código: ${r.codigo || '—'}`, 14, y+2);
+  doc.text(`Tarea: ${r.tarea || '—'}`, 14, y+8);
+  doc.text(`Faena: ${r.faena || '—'}`, 14, y+14);
+  doc.text(`Auditor: ${r.auditor || '—'}`, 110, y+2);
+  doc.text(`Fecha: ${hoy}`, 110, y+8);
+  y += 26;
+
+  // ── Banner puntaje ──
+  doc.setFillColor(...azul);
+  doc.rect(10, y, 190, 20, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(28); doc.setFont('helvetica','bold');
+  doc.text(`${r.puntajeTotal}/100`, 14, y+15);
+  doc.setFillColor(...dorado);
+  doc.rect(70, y+2, 20, 16, 'F');
+  doc.setTextColor(...azul);
+  doc.setFontSize(18); doc.setFont('helvetica','bold');
+  doc.text(r.cat, 76, y+13);
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.text(r.catNombre, 95, y+8);
+  doc.setFontSize(8);
+  doc.text(r.catDesc.substring(0,80), 95, y+15);
+  y += 26;
+
+  // ── Fallas graves ──
+  if (r.fallas.length > 0) {
+    doc.setFillColor(255,240,240);
+    const fgH = 8 + r.fallas.length * 10;
+    doc.rect(10, y, 190, fgH, 'F');
+    doc.setDrawColor(...rojo); doc.setLineWidth(.8);
+    doc.line(10, y, 10, y+fgH);
+    doc.setTextColor(...rojo);
+    doc.setFontSize(10); doc.setFont('helvetica','bold');
+    doc.text('⛔ FALLAS GRAVES DETECTADAS — Puntaje máximo 49 · Categoría D automática', 14, y+6);
+    doc.setFontSize(8); doc.setFont('helvetica','normal');
+    r.fallas.forEach((fg, i) => {
+      doc.setTextColor(...rojo); doc.setFont('helvetica','bold');
+      doc.text(fg.id, 14, y+13+i*10);
+      doc.setTextColor(60,60,60); doc.setFont('helvetica','normal');
+      doc.text(fg.descripcion.substring(0,95), 28, y+13+i*10);
+    });
+    y += fgH + 6;
+  }
+
+  // ── Tabla criterios ──
+  doc.setTextColor(...azul);
+  doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('Puntaje por Criterio', 14, y+6);
+  y += 10;
+
+  // Encabezado tabla
+  doc.setFillColor(...azul);
+  doc.rect(10, y, 190, 7, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(8); doc.setFont('helvetica','bold');
+  doc.text('Criterio', 13, y+5);
+  doc.text('Nombre', 32, y+5);
+  doc.text('Pts', 183, y+5);
+  y += 8;
+
+  r.resultados.forEach((res, i) => {
+    if (y > 265) { doc.addPage(); y = 20; }
+    const bg = i % 2 === 0 ? [255,255,255] : [248,248,248];
+    doc.setFillColor(...bg);
+    doc.rect(10, y, 190, 7, 'F');
+    doc.setTextColor(60,60,60);
+    doc.setFontSize(8); doc.setFont('helvetica','bold');
+    doc.text(res.id, 13, y+5);
+    doc.setFont('helvetica','normal');
+    doc.text(res.nombre + (res.obligOk ? '' : ' ⚠'), 32, y+5);
+    // Barra
+    const pct = res.pts / res.maxPts;
+    doc.setFillColor(220,220,220);
+    doc.rect(140, y+1.5, 36, 3.5, 'F');
+    const color = pct >= .7 ? [46,125,50] : pct >= .4 ? [230,81,0] : [168,30,40];
+    doc.setFillColor(...color);
+    doc.rect(140, y+1.5, 36*pct, 3.5, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(...azul);
+    doc.text(`${res.pts}/${res.maxPts}`, 183, y+5);
+    y += 7;
+  });
+
+  // ── Hallazgos ──
+  y += 6;
+  if (y > 250) { doc.addPage(); y = 20; }
+  doc.setTextColor(...azul);
+  doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('Hallazgos', 14, y); y += 7;
+
+  const TIPO_COLOR = {
+    'FALLA GRAVE':      [168,30,40],
+    'MEJORA CRÍTICA':   [230,81,0],
+    'MEJORA REQUERIDA': [121,88,0],
+    'OPORTUNIDAD':      [46,125,50]
+  };
+
+  // Recolectar hallazgos
+  const hAll = [];
+  r.fallas.forEach(fg => hAll.push({ tipo: 'FALLA GRAVE', txt: fg.descripcion }));
+  r.resultados.forEach(res => {
+    if (!res.obligOk) hAll.push({ tipo: 'MEJORA CRÍTICA', txt: `${res.id}: Elemento obligatorio ausente — máx 6/10.` });
+    res.grupos.forEach(g => {
+      if (g.pts < g.maxPts) {
+        const key = `${res.id}_${g.id}`;
+        const m = MENSAJES[key];
+        if (m) hAll.push({ tipo: m.tipo, txt: `[${g.id}] ${m.txt}` });
+      }
+    });
+  });
+
+  hAll.forEach(h => {
+    if (y > 270) { doc.addPage(); y = 20; }
+    const col = TIPO_COLOR[h.tipo] || [80,80,80];
+    doc.setFillColor(...col.map(v => Math.min(v+180,255)));
+    doc.rect(10, y, 190, 7, 'F');
+    doc.setDrawColor(...col); doc.setLineWidth(.5);
+    doc.line(10, y, 10, y+7);
+    doc.setTextColor(...col);
+    doc.setFontSize(7); doc.setFont('helvetica','bold');
+    doc.text(h.tipo, 13, y+3);
+    doc.setTextColor(40,40,40); doc.setFont('helvetica','normal');
+    doc.setFontSize(8);
+    const lines = doc.splitTextToSize(h.txt, 170);
+    doc.text(lines[0], 13, y+6);
+    y += 8;
+  });
+
+  // ── Pie ──
+  y = 285;
+  doc.setFillColor(...azul);
+  doc.rect(0, y, 210, 12, 'F');
+  doc.setTextColor(180,180,180);
+  doc.setFontSize(7); doc.setFont('helvetica','normal');
+  doc.text('Esta auditoría es una estimación de apoyo. No reemplaza la revisión de un profesional competente ni constituye certificación legal.', 14, y+5);
+  doc.text('INVICTUM SpA · www.ptscheck.com · Pauta Única INVICTUM v7.3', 14, y+9);
+
+  doc.save(`PTSCheck_${r.codigo || 'Auditoria'}_${hoy.replace(/\//g,'-')}.pdf`);
+}
+
+// ─────────────────────────────────────────────
+// 9. UTILIDADES UI
+// ─────────────────────────────────────────────
+function limpiarFormulario() {
+  ['inCodigoDoc','inTarea','inFaena','inAuditor','inTexto'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('resultado').style.display = 'none';
+  ultimoResultado = null;
+}
+
+function nuevaAuditoria() {
+  limpiarFormulario();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+
+<footer style="max-width:960px;margin:40px auto 0;padding:24px 20px 32px;border-top:1px solid #ddd;font-family:'DM Sans','Segoe UI',Arial,sans-serif;font-size:12.5px;color:#6b6b6b;display:flex;flex-wrap:wrap;gap:28px;justify-content:space-between">
+  <div>
+    <strong style="color:#0E1F3C;font-size:13px">PTSCheck</strong><br>
+    Una solución del ecosistema <a href="https://invictum.cl" style="color:#A81E28;text-decoration:none">Invictum</a><br>
+    <a href="https://PTSCheck.com" style="color:#A81E28;text-decoration:none">www.PTSCheck.com</a>
+  </div>
+  <div>
+    <strong style="color:#0E1F3C;font-size:13px">Contacto</strong><br>
+    Víctor Barrientos Boccardo<br>
+    <a href="mailto:contacto@invictum.cl" style="color:#A81E28;text-decoration:none">contacto@invictum.cl</a><br>
+    +56 9 65945170
+  </div>
+  <div style="max-width:360px">
+    <strong style="color:#0E1F3C;font-size:13px">Aviso legal</strong><br>
+    El texto del PTS se anonimiza en tu navegador antes de enviarse a Claude (API de Anthropic). La aplicación no guarda documentos. El puntaje es una estimación de consultoría, no una certificación; la aprobación del PTS y la responsabilidad legal son de la empresa y de sus profesionales competentes.
+  </div>
+</footer>
+
+</body>
+</html>

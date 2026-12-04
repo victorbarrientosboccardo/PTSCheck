@@ -1,115 +1,119 @@
-# PTSCheck — Auditor de Procedimientos de Trabajo Seguro
+# PTSCheck · Auditor de PTS de mantenimiento
 
-**URL:** [www.ptscheck.com](https://www.ptscheck.com)  
-**Versión web:** 0.5 · **Última actualización:** Noviembre 2026  
-**Propietario:** Pucobre SpA — Minera El Espino
+**www.PTSCheck.com** · una solución del ecosistema Invictum.
 
----
+PTSCheck recibe un Procedimiento de Trabajo Seguro (PTS) de mantenimiento minero y hace dos cosas:
 
-## ¿Qué es PTSCheck?
+1. **Lo audita** con la Pauta Única INVICTUM:
+   - 10 criterios, 8 fallas graves y categorías A a D;
+   - 14 mediciones automáticas, entre ellas legibilidad INFLESZ, pasos, siglas, claves y formato;
+   - requisitos separados en legal Chile, buenas prácticas internacionales y estándar del cliente.
 
-PTSCheck es una aplicación web que audita Procedimientos de Trabajo Seguro (PTS) de mantenimiento minero. Evalúa automáticamente un PTS subido por el usuario y entrega un puntaje, categoría y hallazgos con recomendaciones concretas.
+   El informe se descarga en Word o Markdown y sigue la plantilla estándar del proyecto, la del informe del MTO-005.
+2. **Lo devuelve corregido.** Claude reescribe el documento aplicando las brechas del informe, marca cada cambio con [M1], [m1]… y agrega una tabla «Resumen de cambios». Lo descargas en Word, con la fuente y los colores del original, para revisarlo y aprobarlo.
 
-La evaluación se basa en la **Pauta Única** de 9 dimensiones (A–I), con corpus normativo de referencia:
+> El puntaje es una estimación de consultoría, no una certificación. La aprobación del PTS y la responsabilidad legal son de la empresa y de sus profesionales competentes.
 
-- D.S. 132/2002 — Reglamento de Seguridad Minera (SERNAGEOMIN)
-- D.S. 44/2023 — Reglamento de Gestión Preventiva (vigente desde 01-FEB-2025)
-- Ley 16.744 — Seguro social contra accidentes del trabajo
-- D.S. 76/2006 — Régimen de subcontratación
-- Res. 341/2023 ISP — Programa Preventivo MEHM
-- Res. 668/2025 ISP — Identificación y evaluación de riesgos
-- D.S. 594/1999 — Condiciones sanitarias y ambientales básicas
-- Estándares de Control Operacional El Espino: ECO 2 y ECO 7
-
----
-
-## Estructura del repositorio
+## Cómo funciona
 
 ```
-/
-├── index.html                        # Aplicación web principal (PTSCheck)
-├── CNAME                             # Dominio: www.ptscheck.com
-├── README.md                         # Este archivo
-├── .gitignore
-└── procedimientos/
-    └── PETS-MNT-001/
-        ├── PETS-MNT-001_Entrega_Devolucion_Equipos_v01.docx   # Procedimiento Word
-        ├── PETS-MNT-001_Entrega_Devolucion_Equipos_v01.pdf    # Procedimiento PDF
-        └── pts_mnt001.js                                        # Script generador (Node.js)
+Navegador (public/index.html)                         Servidor (api/)                Anthropic
+- lee Word/PDF, anonimiza RUT, correos, teléfonos  →  api/claude.js guarda la    →  API de Claude
+- mide las 14 mediciones con código                    clave de la API y reenvía     (Sonnet 5.5)
+- calcula el puntaje con código                        el texto en streaming
+- arma el informe y el Word corregido
 ```
 
----
+- La clave de la API de Anthropic **solo vive en el servidor**, nunca llega al navegador.
+- La aplicación **no guarda documentos**: todo ocurre en la sesión del navegador.
+- El puntaje lo calcula el código, no la IA. La IA califica cada criterio con su evidencia, y el código aplica las reglas: tope 6 sin elemento obligatorio, máximo 49 con falla grave y criterios que no aplican.
 
-## Procedimientos elaborados
+## Archivos
 
-### PETS-MNT-001 Rev.01 — Entrega y Devolución de Equipos Móviles a Mantenimiento
+| Archivo | Para qué |
+| --- | --- |
+| `public/index.html` | La aplicación completa (interfaz, mediciones, puntaje, informe, corrección, Word) |
+| `public/vendor/` | Librerías para leer Word y PDF y generar Word (ver `THIRD_PARTY_NOTICES.md`) |
+| `api/claude.js` | Puente seguro con la API de Claude (streaming) |
+| `api/config.js` | Dice a la página si el servidor está configurado y si pide clave |
+| `server.js` | Servidor para usar PTSCheck en tu computador |
+| `vercel.json` | Configuración para publicar en Vercel (hasta 300 s por llamada) |
+| `.env.example` | Variables que hay que configurar |
 
-| Campo | Detalle |
-|---|---|
-| **Código** | PETS-MNT-001 |
-| **Revisión** | 01 |
-| **Fecha** | Noviembre 2026 |
-| **Flota** | Universal — toda la flota El Espino |
-| **Páginas** | 14 |
-| **Formato** | Carta vertical |
-| **Riesgos fatales** | 4 (LOTO, atropello, explosión neumático, LOTO abandonado) |
-| **Controles críticos** | Formato sí/no, respuesta en voz alta antes de exponerse al riesgo |
-| **Fallas graves** | Verificadas: ninguna de las 8 está presente |
+## Publicarlo en internet (GitHub + Vercel)
 
-**Contenido:**
-- Resumen de bolsillo (pág. 2)
-- Objetivo, alcance y definiciones (pág. 3)
-- Roles y responsabilidades
-- EPP requerido
-- Formulario de inspección (identificación del equipo + 8 secciones técnicas)
-- Peligros y controles críticos — 4 riesgos fatales con pregunta sí/no (pág. 10)
-- Controles críticos sí/no + verificaciones previas por rol
-- Paso a paso: Etapa A (entrega a Mant.) y Etapa B (devolución a Ops.) — 15 pasos
-- Protocolo de emergencia (pág. 14)
-- Control de cambios
+**Antes de empezar necesitas:**
 
----
+- una cuenta en [GitHub](https://github.com);
+- una cuenta en [Vercel](https://vercel.com), que puedes crear entrando con GitHub;
+- una clave de la API de Anthropic, que se obtiene en [console.anthropic.com](https://console.anthropic.com) → API Keys, con saldo cargado.
 
-## Pauta de evaluación — 9 Dimensiones
+### 1. Subir los archivos a GitHub
 
-| Dim. | Nombre | Puntos |
-|------|--------|--------|
-| A | Análisis de riesgo de la tarea | 15 |
-| B | Controles críticos y jerarquía | 20 |
-| C | Control de energías | 15 |
-| D | Estructura y control documental | 10 |
-| E | Redacción y facilidad de uso | 10 |
-| F | Requisitos de mantenimiento | 10 |
-| G | Implementación y legislación | 10 |
-| H | Competencias, roles y contratistas | 5 |
-| I | Emergencias | 5 |
-| **Total** | | **100** |
+1. En GitHub: **New repository** → nombre `ptscheck` → **Private** → **Create repository**.
+2. En la página del repositorio vacío, haz clic en **uploading an existing file**.
+3. Descomprime el .zip en tu computador y arrastra **todo el contenido de la carpeta** `ptscheck`, con sus subcarpetas `api`, `public` y `docs`. No arrastres la carpeta misma.
+4. **Commit changes.**
 
-**Categorías:** A (85–100) · B (70–84) · C (50–69) · D (<50 o con falla grave)
+El archivo `.gitignore` impide subir el archivo `.env` con tus claves. Nunca escribas la clave de la API dentro de un archivo del repositorio.
 
----
+### 2. Publicar en Vercel
 
-## Uso del script generador
+1. En Vercel: **Add New… → Project** → elige el repositorio `ptscheck` → **Import**.
+2. Framework Preset: **Other**. No cambies nada más.
+3. En **Environment Variables** agrega:
+   - `ANTHROPIC_API_KEY` = tu clave de Anthropic (obligatoria).
+   - `APP_PASSWORD` = una clave larga que darás a los usuarios (recomendada: sin ella, cualquiera con el enlace gasta tu saldo).
+4. **Deploy.** En un minuto tendrás una dirección del tipo `ptscheck.vercel.app`.
+5. Para usar tu dominio, en Vercel ve a **Settings → Domains** y agrega `ptscheck.com` y `www.ptscheck.com`. Luego copia en tu proveedor de dominio los registros DNS que indica Vercel.
 
-El script `procedimientos/PETS-MNT-001/pts_mnt001.js` genera el DOCX del procedimiento usando la librería `docx` de Node.js.
+Cada vez que subas un cambio a GitHub, Vercel publica la nueva versión sola.
+
+### Variables de entorno
+
+| Variable | Obligatoria | Valor por defecto | Para qué |
+| --- | --- | --- | --- |
+| `ANTHROPIC_API_KEY` | Sí | — | Clave de la API de Anthropic |
+| `APP_PASSWORD` | Recomendada | (sin clave) | Clave de acceso que la página pide a los usuarios |
+| `ANTHROPIC_MODEL` | No | `claude-sonnet-5-5` | Modelo de Claude |
+| `MAX_OUTPUT_TOKENS` | No | `32000` | Tope de largo de cada respuesta |
+
+## Usarlo en tu computador
+
+Requiere [Node.js](https://nodejs.org) 18 o superior. No usa dependencias externas.
 
 ```bash
-# Instalar dependencia (solo primera vez)
-npm install docx
-
-# Generar el DOCX
-node pts_mnt001.js
+cp .env.example .env      # y escribe tu ANTHROPIC_API_KEY y APP_PASSWORD
+npm start                 # abre http://localhost:3000
 ```
 
-Requisitos: Node.js ≥ 16.
+## Costos
+
+- **API de Claude:** con Sonnet 5.5, US$2 por millón de tokens de entrada y US$10 por millón de salida.
+  - Una auditoría de un PTS largo (unas 14.000 palabras) cuesta del orden de US$0,40.
+  - Corregirlo cuesta del orden de US$0,30 a 0,60 más, porque Claude reescribe el documento completo.
+  - Revisa los precios vigentes en la documentación de Anthropic y el gasto real en console.anthropic.com.
+- **Vercel:** el plan gratuito sirve para empezar. Si una llamada larga se corta por tiempo, el plan Pro permite llamadas más largas.
+
+## Seguridad y datos personales
+
+- **Uso interno de INVICTUM:** el sitio pide la clave de acceso (`APP_PASSWORD`) y no se deja indexar por buscadores (`robots.txt`, etiqueta `noindex`). Comparte el enlace y la clave solo con el equipo, y cambia la clave en Vercel si alguien deja de trabajar con ustedes.
+
+- PTSCheck anonimiza RUT, correos y teléfonos en el navegador antes de enviar el texto. Los nombres que el usuario indique se reemplazan por su cargo. El usuario revisa el texto antes de auditar.
+- Con la API comercial de Anthropic, los términos comerciales impiden entrenar modelos con el contenido del cliente. Confirma el plazo de conservación de datos en el acuerdo vigente y pide «retención cero» si un cliente lo exige.
+- Ley 21.719 de datos personales: antes de usarla con clientes, ten firmada la autorización de uso de documentos, la política de privacidad y el contrato de encargo de tratamiento. Revísalo con un abogado.
+
+## Limitaciones conocidas (v1.0 beta)
+
+- Solo lee PDF con texto; los escaneados quedan fuera.
+- Sobre PDF, varias mediciones son aproximadas y el formato no se puede medir. Para el informe estándar conviene subir el Word.
+- La medición de siglas sin glosar es aproximada: revisa la lista.
+- El PTS corregido es un **borrador**:
+  - se arma por partes, así que revisa la numeración y las referencias cruzadas;
+  - lo que no tiene fuente queda marcado [a validar];
+  - los nombres anonimizados quedan como [cargo].
+- Antes de vender, el criterio debe pasar el piloto de calibración: 20 a 30 PTS comparados con un experto.
 
 ---
 
-## Despliegue
-
-El sitio se despliega automáticamente en GitHub Pages desde la rama `main`.  
-El archivo `CNAME` apunta el dominio `www.ptscheck.com` a GitHub Pages.
-
----
-
-*Documento elaborado con apoyo de herramientas de inteligencia artificial. La validación técnica y legal es responsabilidad de los profesionales competentes de la empresa.*
+© 2026 INVICTUM SpA. Todos los derechos reservados. Pauta Única INVICTUM (Guía INVICTUM v6, Anexo E).
